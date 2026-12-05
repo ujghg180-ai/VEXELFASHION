@@ -1,0 +1,11 @@
+{
+  "name": "VEXEL FASHION",
+  "short_name": "VEXEL",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": []
+}

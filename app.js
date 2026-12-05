@@ -1,0 +1,39 @@
+import { firebaseReady, db } from "./firebase.js";
+import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { WHATSAPP_NUMBER } from "./firebase-config.js";
+
+const $ = id => document.getElementById(id);
+const CATEGORIES = ["الكل","البناطيل","القمصان","التيشيرتات","الملابس الداخلية","البوت","الهوديز","العروض والخصومات","السنيكرز","الملابس الرياضية","الجاكيتات","الإكسسوارات","العطور"];
+const demo = [
+ {id:"demo1",name:"تيشيرت أساسي",category:"التيشيرتات",price:450,oldPrice:0,description:"قطعة يومية بتصميم بسيط وخامة مريحة.",sizes:["S","M","L","XL","XXL"],colors:["أسود","أبيض"],stock:12,images:[],brand:"VEXEL"},
+ {id:"demo2",name:"هودي كلاسيك",category:"الهوديز",price:850,oldPrice:990,description:"هودي عملي بإطلالة عصرية.",sizes:["M","L","XL","XXL"],colors:["أسود","رمادي"],stock:8,images:[],brand:"VEXEL"},
+ {id:"demo3",name:"بنطال يومي",category:"البناطيل",price:690,oldPrice:0,description:"قصة مريحة تناسب الاستخدام اليومي.",sizes:["S","M","L","XL"],colors:["أسود","كحلي"],stock:6,images:[],brand:"VEXEL"},
+ {id:"demo4",name:"حذاء سنيكرز",category:"السنيكرز",price:1250,oldPrice:1390,description:"تصميم رياضي أنيق.",sizes:["M","L","XL"],colors:["أبيض"],stock:4,images:[],brand:"VEXEL"}
+];
+let products = [...demo], activeCategory="الكل", cart=JSON.parse(localStorage.getItem("vexel_cart")||"[]"), wishlist=JSON.parse(localStorage.getItem("vexel_wish")||"[]");
+const money = n => `${Number(n||0).toLocaleString("ar-EG")} ج.م`;
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2300)}
+function save(){localStorage.setItem("vexel_cart",JSON.stringify(cart));localStorage.setItem("vexel_wish",JSON.stringify(wishlist));updateCounts()}
+function updateCounts(){$("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);$("wishCount").textContent=wishlist.length}
+async function loadProducts(){
+ if(firebaseReady){try{const snap=await getDocs(query(collection(db,"products"),orderBy("createdAt","desc")));const remote=snap.docs.map(d=>({id:d.id,...d.data()}));if(remote.length)products=remote;}catch(e){console.warn(e);toast("تعذر تحميل المنتجات السحابية؛ تظهر بيانات العرض.");}}
+ renderCategories();renderProducts();
+}
+function renderCategories(){$("categoryBar").innerHTML=CATEGORIES.map(c=>`<button class="category-chip ${c===activeCategory?"active":""}" data-cat="${c}">${c}</button>`).join("");$("categoryBar").querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderCategories();renderProducts()})}
+function card(p){const img=p.images?.[0];return `<article class="product-card"><div class="product-image">${img?`<img src="${img}" alt="${p.name}">`:`<span class="image-placeholder">V</span>`}<button class="wish" data-wish="${p.id}">${wishlist.includes(p.id)?"♥":"♡"}</button></div><div class="product-info"><small>${p.category||"VEXEL"}</small><h3>${escapeHtml(p.name)}</h3><span class="price">${money(p.price)}</span>${p.oldPrice?`<span class="old-price">${money(p.oldPrice)}</span>`:""}<div class="product-actions"><button data-add="${p.id}">أضف للسلة</button><button data-view="${p.id}">التفاصيل</button></div></div></article>`}
+function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderProducts(){const term=$("searchInput").value.trim().toLowerCase();let list=products.filter(p=>(activeCategory==="الكل"||p.category===activeCategory)&&(`${p.name} ${p.brand||""} ${p.category||""}`).toLowerCase().includes(term));const sort=$("sortSelect").value;if(sort==="low")list.sort((a,b)=>a.price-b.price);if(sort==="high")list.sort((a,b)=>b.price-a.price);$("productCount").textContent=`${list.length} منتجات`;$("productGrid").innerHTML=list.length?list.map(card).join(""):'<div class="empty">لا توجد منتجات مطابقة حاليًا.</div>';document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addCart(b.dataset.add));document.querySelectorAll("[data-wish]").forEach(b=>b.onclick=()=>toggleWish(b.dataset.wish));document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showProduct(b.dataset.view))}
+function addCart(id){const p=products.find(x=>x.id===id);if(!p)return;const found=cart.find(x=>x.id===id);if(found)found.qty++;else cart.push({id,name:p.name,price:Number(p.price),qty:1});save();renderCart();toast("تمت إضافة المنتج للسلة")}
+function toggleWish(id){wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];save();renderProducts()}
+function renderCart(){$("cartItems").innerHTML=cart.length?cart.map(x=>`<div class="cart-row"><div><b>${escapeHtml(x.name)}</b><div class="muted">${money(x.price)} × ${x.qty}</div><button data-dec="${x.id}">−</button> <button data-inc="${x.id}">+</button></div><button data-remove="${x.id}">حذف</button></div>`).join(""):'<p class="empty">السلة فارغة</p>';$("cartTotal").textContent=money(cart.reduce((s,x)=>s+x.price*x.qty,0));document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>changeQty(b.dataset.dec,-1));document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>changeQty(b.dataset.inc,1));document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart=cart.filter(x=>x.id!==b.dataset.remove);save();renderCart()})}
+function changeQty(id,n){const x=cart.find(x=>x.id===id);if(x)x.qty+=n;cart=cart.filter(x=>x.qty>0);save();renderCart()}
+function showProduct(id){const p=products.find(x=>x.id===id);if(!p)return;$("productDetails").innerHTML=`<div class="detail-layout"><div>${p.images?.length?p.images.map(i=>`<img src="${i}" alt="${escapeHtml(p.name)}">`).join(""):'<div class="product-image"><span class="image-placeholder">V</span></div>'}</div><div><small>${escapeHtml(p.category||"")}</small><h2>${escapeHtml(p.name)}</h2><p>${escapeHtml(p.description||"")}</p><h3>${money(p.price)}</h3><label>المقاس</label><select id="detailSize">${(p.sizes||["S","M","L","XL"]).map(s=>`<option>${escapeHtml(s)}</option>`).join("")}</select><label>اللون</label><select id="detailColor">${(p.colors||["افتراضي"]).map(s=>`<option>${escapeHtml(s)}</option>`).join("")}</select><p>المتاح: ${Number(p.stock||0)}</p><button class="gold-btn" id="detailAdd">أضف للسلة</button></div></div>`;$("productModal").classList.add("open");$("shade").classList.add("show");$("detailAdd").onclick=()=>{addCart(id);closeModal("productModal")}}
+function closeModal(id){$(id).classList.remove("open");if(!$("cartDrawer").classList.contains("open"))$("shade").classList.remove("show")}
+$("searchInput").addEventListener("input",renderProducts);$("sortSelect").onchange=renderProducts;
+$("cartToggle").onclick=()=>{$("cartDrawer").classList.add("open");$("shade").classList.add("show");renderCart()};
+$("wishlistToggle").onclick=()=>{activeCategory="الكل";renderCategories();const old=products;products=old.filter(p=>wishlist.includes(p.id));renderProducts();products=old;document.querySelector("#shop").scrollIntoView()};
+$("shade").onclick=()=>{closeModal("productModal");$("cartDrawer").classList.remove("open");$("shade").classList.remove("show")};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+$("checkoutBtn").onclick=()=>{if(!cart.length){toast("السلة فارغة");return}if(!WHATSAPP_NUMBER||WHATSAPP_NUMBER.includes("X")){toast("أضف رقم واتساب في firebase-config.js أولاً");return}const lines=cart.map(x=>`• ${x.name} × ${x.qty} = ${x.price*x.qty} ج.م`);const total=cart.reduce((s,x)=>s+x.price*x.qty,0);const msg=encodeURIComponent(`طلب جديد من VEXEL FASHION\n${lines.join("\n")}\nالإجمالي: ${total} ج.م\nيرجى التواصل لتأكيد الطلب.`);window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`,"_blank")};
+$("year").textContent=new Date().getFullYear();updateCounts();renderCart();loadProducts();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));

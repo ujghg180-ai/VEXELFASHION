@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010"><meta name="description" content="VEXEL FASHION - متجر أزياء">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<title>VEXEL FASHION</title>
+</head>
+<body>
+<div class="announcement">أناقتك تبدأ من هنا ✦ توصيل واستلام من المتجر</div>
+<header class="site-header">
+  <a class="brand" href="#"><span class="brand-mark">V</span><span id="brandName">VEXEL <b>FASHION</b></span></a>
+  <label class="search"><span>⌕</span><input id="searchInput" placeholder="ابحث عن منتج..."></label>
+  <nav><button id="wishlistToggle" class="icon-btn" aria-label="المفضلة">♡ <small id="wishCount">0</small></button><button id="cartToggle" class="icon-btn" aria-label="السلة">السلة <small id="cartCount">0</small></button></nav>
+</header>
+<section class="hero">
+  <div class="hero-copy"><p class="eyebrow">COLLECTION / 2026</p><h1>أسلوبك.<br><em>قواعدك.</em></h1><p>اختيارات منتقاة لتعبّر عنك في كل يوم.</p><a href="#shop" class="gold-btn">اكتشف المجموعة <span>←</span></a></div>
+  <div class="hero-art"><div class="hero-orbit"></div><div class="hero-letter">V</div><div class="hero-caption">VEXEL<br>FASHION</div></div>
+</section>
+<main id="shop" class="shop-wrap">
+  <div class="section-heading"><div><p class="eyebrow">THE COLLECTION</p><h2>تسوّق حسب ذوقك</h2></div><span id="productCount" class="muted"></span></div>
+  <div class="toolbar"><div id="categoryBar" class="category-bar"></div><select id="sortSelect" aria-label="ترتيب المنتجات"><option value="new">الأحدث</option><option value="low">السعر: الأقل</option><option value="high">السعر: الأعلى</option></select></div>
+  <div id="productGrid" class="product-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div>
+</main>
+<section class="benefits"><div><b>✦</b><strong>اختيارات مميزة</strong><span>منتجات منتقاة بعناية</span></div><div><b>◇</b><strong>تجربة سهلة</strong><span>اطلب في خطوات بسيطة</span></div><div><b>↗</b><strong>تواصل مباشر</strong><span>نؤكد طلبك عبر واتساب</span></div></section>
+<footer><div class="brand">VEXEL <b>FASHION</b></div><p>الأناقة في التفاصيل.</p><small>© <span id="year"></span> VEXEL FASHION</small><a href="admin.html" class="admin-link">دخول الإدارة</a></footer>
+
+<div id="cartDrawer" class="drawer"><div class="drawer-head"><h3>سلة المشتريات</h3><button class="close" data-close="cartDrawer">×</button></div><div id="cartItems"></div><div class="cart-total"><span>الإجمالي</span><b id="cartTotal">0 ج.م</b></div><button id="checkoutBtn" class="gold-btn full">إتمام الطلب عبر واتساب</button></div>
+<div id="shade" class="shade"></div>
+<div id="productModal" class="modal"><button class="close modal-close" data-close="productModal">×</button><div id="productDetails"></div></div>
+<div id="toast" class="toast"></div>
+<script type="module" src="app.js"></script>
+</body></html>
